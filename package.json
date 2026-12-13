@@ -1,0 +1,11 @@
+{
+  "name": "direct-friends-relay",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Outbound WebSocket relay for encrypted Direct Friends connections",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" },
+  "dependencies": { "ws": "8.23.2" },
+  "license": "MIT"
+}

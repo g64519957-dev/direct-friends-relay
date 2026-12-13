@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: direct-friends-relay
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: MAX_NODES
+        value: 32
+      - key: MAX_CONNECTIONS
+        value: 128
