@@ -18,7 +18,7 @@ export function createRelay(options = {}) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.url === '/health' || req.url === '/healthz') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ service: 'DirectFriendsRelay', protocol: 1, version: '0.3.0', online: nodes.size, pending: pending.size }));
+      res.end(JSON.stringify({ service: 'DirectFriendsRelay', protocol: 1, version: '0.3.1', online: nodes.size, pending: pending.size }));
     } else if (req.url === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Direct Friends Relay</title><body style="background:#111927;color:#e5edf8;font:18px system-ui;max-width:760px;margin:10vh auto;padding:24px"><h1>Direct Friends Relay</h1><p>Сервер связи запущен. В моде укажите адрес этого сервиса с протоколом <b>wss://</b> и путём <b>/relay</b>.</p><p>Заявки, чат и игровые соединения проходят через сервер в зашифрованном виде. Входящие порты на компьютерах игроков не нужны.</p><p>Сервер не хранит историю переписок и не обеспечивает доставку, пока получатель не запустил мод.</p><a style="color:#7eb8ff" href="/health">Проверить состояние</a></body></html>');
@@ -57,6 +57,10 @@ export function createRelay(options = {}) {
     ws.on('message', (data, binary) => {
       try {
         if (ws.role === 'pipe') {
+          if (!binary && data.toString('utf8') === '{"op":"end"}') {
+            if(ws.peer && ws.peer.readyState === OPEN){send(ws.peer,{op:'end'});ws.peer.close(1000);}
+            ws.close(1000);return;
+          }
           if (!binary) return fail(ws, 'В игровом канале ожидаются двоичные данные');
           const peer = ws.peer;
           if (!peer || peer.readyState !== OPEN) return ws.close(1000);
@@ -128,6 +132,6 @@ export function createRelay(options = {}) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const relay = createRelay();
-  relay.listen().then(address => console.log(`Direct Friends Relay 0.3.0 listening on ${address.port}`));
+  relay.listen().then(address => console.log(`Direct Friends Relay 0.3.1 listening on ${address.port}`));
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { relay.close().finally(() => process.exit(0)); });
 }
