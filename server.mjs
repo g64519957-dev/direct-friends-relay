@@ -84,7 +84,7 @@ export function createRelay(options = {}) {
           if (publicKey.asymmetricKeyType !== 'ed25519' || !verify(null, signatureText(ws.nonce, message.admission), publicKey, Buffer.from(message.signature, 'base64url'))) return fail(ws, 'Подпись профиля не прошла проверку');
           if (!nodes.has(node) && nodes.size >= maxNodes) return fail(ws, 'Сервер связи заполнен');
           const previous = nodes.get(node);
-          if (previous && previous !== ws) previous.close(4001, 'Профиль подключён в другом окне');
+          if (previous && previous !== ws) {send(previous,{op:'replaced'});previous.close(4001, 'Профиль подключён в другом окне');}
           ws.node = node; ws.admission = Buffer.from(message.admission, 'base64url'); ws.role = 'listener';
           clearTimeout(ws.handshakeTimer); nodes.set(node, ws); send(ws, { op: 'registered', node, protocol: 1 });
         } else if (message.op === 'dial') {
