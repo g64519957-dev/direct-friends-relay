@@ -7,6 +7,18 @@ on:
       - '.github/workflows/build-universal-voice.yml'
   workflow_dispatch:
 jobs:
+  test-relay:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Run existing Direct Friends and voice relay tests
+        run: node --test relay.test.mjs voice.test.mjs
   build-client:
     runs-on: ubuntu-latest
     permissions:
