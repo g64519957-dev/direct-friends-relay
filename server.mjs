@@ -3,12 +3,15 @@ import { randomBytes, createHash, createPublicKey, verify, timingSafeEqual } fro
 import { pathToFileURL } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 
+import { createVoiceRelay } from './voice.mjs';
+
 const OPEN = WebSocket.OPEN;
 const keyPattern = /^[A-Za-z0-9_-]{43}$/;
 const nodePattern = /^[a-f0-9]{64}$/;
 const signatureText = (nonce, admission) => Buffer.from(`DirectFriendsRelay-v1\n${nonce}\n${admission}`, 'utf8');
 
 export function createRelay(options = {}) {
+  const voice = createVoiceRelay();
   const maxConnections = Number(options.maxConnections ?? process.env.MAX_CONNECTIONS ?? 128);
   const maxNodes = Number(options.maxNodes ?? process.env.MAX_NODES ?? 32);
   const maxPerIp = Number(options.maxPerIp ?? process.env.MAX_PER_IP ?? 32);
@@ -27,6 +30,7 @@ export function createRelay(options = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 65536, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
     const path = req.url?.split('?')[0];
+    if (path === '/voice') return voice.upgrade(req, socket, head);
     const ip = req.socket.remoteAddress || 'unknown';
     if (path !== '/relay' || wss.clients.size >= maxConnections || (byIp.get(ip) || 0) >= maxPerIp) {
       socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'); return;
@@ -127,7 +131,7 @@ export function createRelay(options = {}) {
   return {
     server, wss,
     async listen(port = Number(process.env.PORT || 8080), host = '0.0.0.0') { await new Promise(resolve => server.listen(port, host, resolve)); return server.address(); },
-    async close() { clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); for (const item of pending.values()) clearTimeout(item.timer); pending.clear(); nodes.clear(); await new Promise(resolve => server.close(resolve)); }
+    async close() { voice.close(); clearInterval(heartbeat); for (const ws of wss.clients) ws.terminate(); for (const item of pending.values()) clearTimeout(item.timer); pending.clear(); nodes.clear(); await new Promise(resolve => server.close(resolve)); }
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
