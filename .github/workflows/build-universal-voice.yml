@@ -1,0 +1,30 @@
+name: Build Universal Voice Client
+on:
+  push:
+    branches: [universal-voice-chat]
+    paths:
+      - 'client/**'
+      - '.github/workflows/build-universal-voice.yml'
+  workflow_dispatch:
+jobs:
+  build-client:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compile and remap Fabric mod
+        run: gradle -p client build --no-daemon --stacktrace
+      - name: Upload installable JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: universalvoice-fabric-1.21.11
+          path: client/build/libs/universalvoice-0.1.0.jar
+          if-no-files-found: error
