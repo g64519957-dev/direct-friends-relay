@@ -80,6 +80,7 @@ public final class ServerManager {
                 builder.directory(DIRECTORY.toFile());
                 builder.redirectErrorStream(true);
                 process = builder.start();
+                BUSY.set(false); // The launched server is interactive; allow Stop while logs are read.
                 status = "запускается";
                 Process current = process;
                 try (BufferedReader lines = current.inputReader(StandardCharsets.UTF_8)) {
