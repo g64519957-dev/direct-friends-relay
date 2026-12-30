@@ -43,6 +43,11 @@ public final class TunnelManager {
     private static volatile URI setupUrl = URI.create("https://playit.gg/account/agents/");
     private static volatile String status = "выключен";
 
+    static {
+        // Do not leave a tunnel running after the game closes.
+        Runtime.getRuntime().addShutdownHook(new Thread(TunnelManager::stop, "df-tunnel-shutdown"));
+    }
+
     private TunnelManager() {}
 
     public static boolean isBusy() { return BUSY.get(); }
@@ -88,8 +93,10 @@ public final class TunnelManager {
                     }
                 }
                 int exit = running.waitFor();
-                if (process == running) process = null;
-                if (!"выключен".equals(status)) status = "Ошибка: агент завершился (" + exit + ")";
+                if (process == running) {
+                    process = null;
+                    if (!"выключен".equals(status)) status = "Ошибка: агент завершился (" + exit + ")";
+                }
             } catch (Exception ex) {
                 status = "Ошибка: " + ex.getClass().getSimpleName();
                 System.err.println("[DF Tunnel] " + ex);
